@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Oil Reserves Over Time</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid #334155;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 420px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-card .label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-card .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .stat-card .sub {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 0.2rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 0.6rem 1rem;
+      background: #0f172a;
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr:nth-child(even) { background: #0f172a22; }
+    tbody tr:hover { background: #334155; }
+
+    tbody td {
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid #1e293b;
+      color: #cbd5e1;
+    }
+
+    .source {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>US Crude Oil Proved Reserves</h1>
+      <p>Historical proved reserves in billion barrels &mdash; United States, 1900&ndash;present</p>
+    </header>
+
+    <!-- Summary stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Latest Year</div>
+        <div class="value" id="stat-year">—</div>
+        <div class="sub">most recent data</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Latest Reserves</div>
+        <div class="value" id="stat-latest">—</div>
+        <div class="sub">billion barrels</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Peak Reserves</div>
+        <div class="value" id="stat-peak">—</div>
+        <div class="sub">billion barrels</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Peak Year</div>
+        <div class="value" id="stat-peak-year">—</div>
+        <div class="sub">year of peak</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card">
+      <div class="chart-wrapper">
+        <canvas id="reservesChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Data table -->
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Proved Reserves (billion bbl)</th>
+            <th>Change vs Prior Year</th>
+          </tr>
+        </thead>
+        <tbody id="data-table-body"></tbody>
+      </table>
+    </div>
+
+    <p class="source">
+      Source: U.S. Energy Information Administration (EIA) &mdash; Crude Oil Proved Reserves
+    </p>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------------------------
+    // Data: US crude oil proved reserves (billion barrels)
+    // Source: EIA
+    // ---------------------------------------------------------------------------
+    const reservesData = [
+      { year: 1900, reserves: 2.9 },
+      { year: 1910, reserves: 4.5 },
+      { year: 1920, reserves: 6.7 },
+      { year: 1930, reserves: 13.0 },
+      { year: 1940, reserves: 19.0 },
+      { year: 1944, reserves: 20.9 },
+      { year: 1950, reserves: 25.3 },
+      { year: 1955, reserves: 30.0 },
+      { year: 1960, reserves: 31.6 },
+      { year: 1965, reserves: 31.4 },
+      { year: 1970, reserves: 39.0 },
+      { year: 1975, reserves: 32.7 },
+      { year: 1980, reserves: 29.8 },
+      { year: 1985, reserves: 28.4 },
+      { year: 1990, reserves: 26.8 },
+      { year: 1995, reserves: 22.5 },
+      { year: 2000, reserves: 22.0 },
+      { year: 2005, reserves: 21.4 },
+      { year: 2008, reserves: 19.1 },
+      { year: 2009, reserves: 19.1 },
+      { year: 2010, reserves: 20.7 },
+      { year: 2011, reserves: 20.7 },
+      { year: 2012, reserves: 26.5 },
+      { year: 2013, reserves: 33.4 },
+      { year: 2014, reserves: 39.9 },
+      { year: 2015, reserves: 32.3 },
+      { year: 2016, reserves: 26.5 },
+      { year: 2017, reserves: 32.8 },
+      { year: 2018, reserves: 43.8 },
+      { year: 2019, reserves: 44.2 },
+      { year: 2020, reserves: 38.2 },
+      { year: 2021, reserves: 44.4 },
+      { year: 2022, reserves: 48.3 },
+    ];
+
+    // ---------------------------------------------------------------------------
+    // Populate stats
+    // ---------------------------------------------------------------------------
+    const last  = reservesData[reservesData.length - 1];
+    const peak  = reservesData.reduce((a, b) => b.reserves > a.reserves ? b : a);
+
+    document.getElementById('stat-year').textContent      = last.year;
+    document.getElementById('stat-latest').textContent    = last.reserves.toFixed(1);
+    document.getElementById('stat-peak').textContent      = peak.reserves.toFixed(1);
+    document.getElementById('stat-peak-year').textContent = peak.year;
+
+    // ---------------------------------------------------------------------------
+    // Build table
+    // ---------------------------------------------------------------------------
+    const tbody = document.getElementById('data-table-body');
+    [...reservesData].reverse().forEach((row, i, arr) => {
+      const prev   = arr[i + 1];
+      const delta  = prev ? (row.reserves - prev.reserves).toFixed(1) : '—';
+      const sign   = delta !== '—' ? (delta > 0 ? '+' : '') : '';
+      const color  = delta === '—' ? '' : (delta > 0 ? 'color:#4ade80' : delta < 0 ? 'color:#f87171' : '');
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${row.year}</td>
+          <td>${row.reserves.toFixed(1)}</td>
+          <td style="${color}">${delta !== '—' ? sign + delta : delta}</td>
+        </tr>`;
+    });
+
+    // ---------------------------------------------------------------------------
+    // Chart
+    // ---------------------------------------------------------------------------
+    const ctx = document.getElementById('reservesChart').getContext('2d');
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: reservesData.map(d => d.year),
+        datasets: [{
+          label: 'Proved Reserves (billion bbl)',
+          data: reservesData.map(d => d.reserves),
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56,189,248,0.12)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          fill: true,
+          tension: 0.35,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#94a3b8' } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ${ctx.parsed.y.toFixed(1)} billion barrels`,
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#64748b' },
+            grid:  { color: '#1e293b' },
+            title: { display: true, text: 'Year', color: '#64748b' },
+          },
+          y: {
+            ticks: { color: '#64748b' },
+            grid:  { color: '#1e293b' },
+            title: { display: true, text: 'Billion Barrels', color: '#64748b' },
+            beginAtZero: true,
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
